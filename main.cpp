@@ -4,6 +4,7 @@
 #include<algorithm>
 #include<queue>
 #include<unordered_map>
+#include<map>
 #include<fstream>
 
 using namespace std;
@@ -31,8 +32,8 @@ void freetree(Node* root){
     delete root;
 }
 
-Node* buildHuffmanTree(const std::unordered_map<unsigned char, unsigned long long>& freqMap){
-    std::priority_queue<Node*, std::vector<Node*>, Compare> pq;
+Node* buildHuffmanTree(const map<unsigned char, unsigned long long>& freqMap){
+    priority_queue<Node*, vector<Node*>, Compare> pq;
     for(const auto& pair : freqMap){
         pq.push(new Node(pair.first, pair.second));
     }
@@ -45,10 +46,10 @@ Node* buildHuffmanTree(const std::unordered_map<unsigned char, unsigned long lon
     return pq.top();
 }
 
-void generateCodes(Node* root, const std::string& code, std::unordered_map<unsigned char, std::string>& codes){
+void generateCodes(Node* root, const string& code, unordered_map<unsigned char, string>& codes){
     if(root == nullptr) return;
     if(!root->left && !root->right){
-        codes[root->ch] = code;
+        codes[root->ch] = code.empty() ? "0" : code;
     }
     generateCodes(root->left, code + "0", codes);
     generateCodes(root->right, code + "1", codes);
@@ -58,7 +59,7 @@ bool compressfile(const string& inputFile, const string& outputFile){
     ifstream in(inputFile, ios::binary);
     if(!in) return false;
 
-    unordered_map<unsigned char, unsigned long long> freqMap;
+    map<unsigned char, unsigned long long> freqMap;
     unsigned long long totalChars = 0;
     unsigned char ch;
     while(in.read(reinterpret_cast<char*>(&ch), sizeof(ch))){
@@ -112,8 +113,8 @@ bool compressfile(const string& inputFile, const string& outputFile){
     return true;
 }
 
-bool decompressfile(const std::string& inputFile, const std::string& outputFile){
-    std::ifstream in(inputFile, std::ios::binary);
+bool decompressfile(const string& inputFile, const string& outputFile){
+    ifstream in(inputFile, ios::binary);
     if(!in) return false;
 
     unsigned long long totalChars = 0;
@@ -121,7 +122,7 @@ bool decompressfile(const std::string& inputFile, const std::string& outputFile)
     in.read(reinterpret_cast<char*>(&totalChars), sizeof(totalChars));
     in.read(reinterpret_cast<char*>(&mapSize), sizeof(mapSize));
 
-    std::unordered_map<unsigned char, unsigned long long> freqMap;
+    map<unsigned char, unsigned long long> freqMap;
     for(unsigned long long i = 0; i < mapSize; ++i){
         unsigned char ch;
         unsigned long long freq;
@@ -132,7 +133,7 @@ bool decompressfile(const std::string& inputFile, const std::string& outputFile)
 
     Node* root = buildHuffmanTree(freqMap);
 
-    std::ofstream out(outputFile, std::ios::binary);
+    ofstream out(outputFile, ios::binary);
     if(!out) return false;
 
     Node* current = root;
@@ -156,7 +157,7 @@ bool decompressfile(const std::string& inputFile, const std::string& outputFile)
 
 int main(){
     int choice;
-    std::string inputPath, outputPath;
+    string inputPath, outputPath;
 
     cout << "=== Huffman File Compressor (C++) ===\n";
     cout << "1. Compress a file\n";
