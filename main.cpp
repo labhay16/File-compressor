@@ -15,11 +15,12 @@ struct Node{
     Node* right;
     Node(unsigned char c, unsigned long long f, Node* l = nullptr, Node* r = nullptr)
         : ch(c), freq(f), left(l), right(r) {}
-    };
+};
 
 struct Compare{
     bool operator()(Node* a, Node* b){
-        return a->freq > b->freq;
+        if(a->freq != b->freq) return a->freq > b->freq;
+        return a->ch > b->ch;
     }
 };
 
@@ -75,6 +76,7 @@ bool compressfile(const string& inputFile, const string& outputFile){
     if(!out) return false;
 
     unsigned long long mapSize = freqMap.size();
+    out.write(reinterpret_cast<const char*>(&totalChars), sizeof(totalChars));
     out.write(reinterpret_cast<const char*>(&mapSize), sizeof(mapSize));
 
     for(const auto& pair : freqMap){
@@ -114,7 +116,9 @@ bool decompressfile(const std::string& inputFile, const std::string& outputFile)
     std::ifstream in(inputFile, std::ios::binary);
     if(!in) return false;
 
-    unsigned long long mapSize;
+    unsigned long long totalChars = 0;
+    unsigned long long mapSize = 0;
+    in.read(reinterpret_cast<char*>(&totalChars), sizeof(totalChars));
     in.read(reinterpret_cast<char*>(&mapSize), sizeof(mapSize));
 
     std::unordered_map<unsigned char, unsigned long long> freqMap;
@@ -132,13 +136,15 @@ bool decompressfile(const std::string& inputFile, const std::string& outputFile)
     if(!out) return false;
 
     Node* current = root;
+    unsigned long long written = 0;
     unsigned char byte;
-    while(in.read(reinterpret_cast<char*>(&byte), sizeof(byte))){
-        for(int i = 7; i >= 0; --i){
+    while(written < totalChars && in.read(reinterpret_cast<char*>(&byte), sizeof(byte))){
+        for(int i = 7; i >= 0 && written < totalChars; --i){
             bool bit = (byte >> i) & 1;
             current = bit ? current->right : current->left;
             if(!current->left && !current->right){
                 out.write(reinterpret_cast<const char*>(&current->ch), sizeof(current->ch));
+                written++;
                 current = root;
             }
         }
